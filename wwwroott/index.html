@@ -1,0 +1,512 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot - Gemini</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            height: 100vh;
+        }
+
+        .main {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 270px;
+            background: #202123;
+            color: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .new-chat {
+            padding: 13px;
+            background: #343541;
+            border: 1px solid #666;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 25px;
+        }
+
+        .sidebar h3 {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 12px;
+        }
+
+        .conversation-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .conversation {
+            padding: 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+            .conversation:hover,
+            .conversation.active {
+                background: #343541;
+            }
+
+            .conversation span:first-child {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+        .delete-btn {
+            border: none;
+            background: transparent;
+            color: #ff7777;
+            cursor: pointer;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .header {
+            padding: 18px 25px;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+        }
+
+        .welcome {
+            text-align: center;
+            margin-top: 100px;
+            color: #555;
+        }
+
+            .welcome h1 {
+                margin-bottom: 12px;
+            }
+
+        .message {
+            max-width: 850px;
+            margin: 0 auto 20px;
+            padding: 16px;
+            border-radius: 10px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .user {
+            background: #dceafe;
+        }
+
+        .bot {
+            background: white;
+            border: 1px solid #e5e5e5;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #ddd;
+        }
+
+        .input-box {
+            max-width: 850px;
+            margin: auto;
+            display: flex;
+            gap: 10px;
+        }
+
+            .input-box textarea {
+                flex: 1;
+                resize: none;
+                height: 55px;
+                padding: 17px;
+                border: 1px solid #ccc;
+                border-radius: 10px;
+                outline: none;
+            }
+
+        .send-btn {
+            padding: 0 25px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+            .send-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+        .status {
+            text-align: center;
+            color: #777;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        @media(max-width: 650px) {
+            .sidebar {
+                width: 150px;
+                padding: 10px;
+            }
+
+            .messages {
+                padding: 12px;
+            }
+
+            .input-area {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="main">
+
+        <div class="sidebar">
+
+            <button class="new-chat" onclick="newChat()">
+                + New Chat
+            </button>
+
+            <h3>Previous Conversations</h3>
+
+            <div class="conversation-list" id="conversationList">
+            </div>
+
+        </div>
+
+        <div class="chat-area">
+
+            <div class="header">
+                Gemini AI Chatbot
+            </div>
+
+            <div class="messages" id="messages">
+
+                <div class="welcome" id="welcome">
+                    <h1>Welcome to AI Chatbot</h1>
+                    <p>Ask anything and get answers from Gemini AI.</p>
+                </div>
+
+            </div>
+
+            <div class="input-area">
+
+                <div class="input-box">
+
+                    <textarea id="messageInput"
+                              placeholder="Type your message here..."
+                              onkeydown="handleKey(event)"></textarea>
+
+                    <button class="send-btn"
+                            id="sendButton"
+                            onclick="sendMessage()">
+                        Send
+                    </button>
+
+                </div>
+
+                <div class="status" id="status">
+                    Powered by Google Gemini AI
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>let currentConversationId = null;
+
+    const messagesDiv = document.getElementById("messages");
+    const conversationList = document.getElementById("conversationList");
+    const messageInput = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const statusDiv = document.getElementById("status");
+
+    // New Chat
+    function newChat() {
+
+        currentConversationId = null;
+
+        messagesDiv.innerHTML = `
+            <div class="welcome">
+                <h1>Welcome to AI Chatbot</h1>
+                <p>Ask anything and get answers from Gemini AI.</p>
+            </div>`;
+
+        messageInput.value = "";
+
+        loadConversations();
+    }
+
+    // Send Message
+    async function sendMessage() {
+
+        const message = messageInput.value.trim();
+
+        if (!message) {
+            alert("Please enter your message.");
+            return;
+        }
+
+        sendButton.disabled = true;
+        statusDiv.innerText = "Gemini is thinking...";
+
+        addMessage("user", message);
+
+        messageInput.value = "";
+
+        try {
+
+            const response = await fetch("/api/Chat/SendMessage", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    message: message,
+                    conversationId: currentConversationId
+                })
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Request failed.");
+            }
+
+            currentConversationId = result.conversationId;
+
+            addMessage("bot", result.botResponse);
+
+            loadConversations();
+
+            statusDiv.innerText = "Powered by Google Gemini AI";
+
+        }
+        catch (error) {
+
+            addMessage("bot", "Error: " + error.message);
+
+            statusDiv.innerText = "Something went wrong.";
+
+        }
+        finally {
+
+            sendButton.disabled = false;
+            messageInput.focus();
+
+        }
+    }
+
+    // Add Message
+    function addMessage(type, text) {
+
+        const welcome = document.getElementById("welcome");
+
+        if (welcome) {
+            welcome.remove();
+        }
+
+        const div = document.createElement("div");
+
+        div.className = "message " + type;
+
+        div.textContent = (type === "user" ? "You: " : "Gemini: ") + text;
+
+        messagesDiv.appendChild(div);
+
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    // Load All Conversations
+    async function loadConversations() {
+
+        try {
+
+            const response = await fetch("/api/Chat/GetAllConversations");
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error("Unable to load conversations.");
+            }
+
+            conversationList.innerHTML = "";
+
+            result.data.forEach(item => {
+
+                const div = document.createElement("div");
+
+                div.className = "conversation";
+
+                if (item.conversationId === currentConversationId) {
+                    div.classList.add("active");
+                }
+
+                const title = document.createElement("span");
+
+                title.textContent = item.firstMessage || "New Conversation";
+
+                title.onclick = () => loadHistory(item.conversationId);
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.className = "delete-btn";
+                deleteButton.textContent = "×";
+                deleteButton.title = "Delete conversation";
+
+                deleteButton.onclick = (event) => {
+                    event.stopPropagation();
+                    deleteConversation(item.conversationId);
+                };
+
+                div.appendChild(title);
+                div.appendChild(deleteButton);
+
+                conversationList.appendChild(div);
+
+            });
+
+        }
+        catch (error) {
+            statusDiv.innerText = error.message;
+        }
+    }
+
+    // Load Particular Conversation
+    async function loadHistory(conversationId) {
+
+        try {
+
+            const response = await fetch(
+                "/api/Chat/GetHistory?conversationId=" +
+                encodeURIComponent(conversationId)
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error("Unable to load chat history.");
+            }
+
+            currentConversationId = conversationId;
+
+            messagesDiv.innerHTML = "";
+
+            result.data.slice().reverse().forEach(item => {
+
+                addMessage("user", item.userMessage);
+
+                addMessage("bot", item.botResponse);
+
+            });
+
+            loadConversations();
+
+        }
+        catch (error) {
+
+            alert(error.message);
+
+        }
+    }
+
+    // Delete Conversation
+    async function deleteConversation(conversationId) {
+
+        if (!confirm("Are you sure you want to delete this conversation?")) {
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                "/api/Chat/DeleteConversation/" +
+                encodeURIComponent(conversationId),
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Delete failed.");
+            }
+
+            if (currentConversationId === conversationId) {
+                newChat();
+            }
+            else {
+                loadConversations();
+            }
+
+            alert("Conversation deleted successfully.");
+
+        }
+        catch (error) {
+
+            alert(error.message);
+
+        }
+    }
+
+    // Enter Key
+    function handleKey(event) {
+
+        if (event.key === "Enter" && !event.shiftKey) {
+
+            event.preventDefault();
+
+            sendMessage();
+
+        }
+    }
+
+    // Load conversations on page open
+    loadConversations();</script>
+
+</body>
+</html>

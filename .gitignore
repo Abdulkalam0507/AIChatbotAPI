@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+*.csproj.user
+.vs/
+
+# Local settings and secrets
+appsettings.Development.json
+.env
+.env.*
+!.env.example
